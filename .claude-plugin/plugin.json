@@ -1,1 +1,41 @@
-{ "name": "plain-usage", "version": "0.1.0", "description": "Says your Claude usage allowance in plain words, for screen readers: /left, and the status line", "license": "MIT" }
+{
+  "name": "plain-usage",
+  "version": "0.2.0",
+  "description": "Says your Claude usage allowance in plain words, for screen readers: /left, warnings near the limit, and the status line",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "warn_at": {
+      "type": "string",
+      "title": "Warn me at",
+      "description": "A notification when an allowance passes this percent, once each time it resets. Off at first.",
+      "options": ["off", "80", "90", "95"],
+      "default": "off"
+    },
+    "time_left": {
+      "type": "boolean",
+      "title": "Say how long until it resets",
+      "description": "Adds, for example, \"in 1 day and 23 hours\" after the reset time.",
+      "default": false
+    },
+    "clock": {
+      "type": "string",
+      "title": "Clock",
+      "description": "12-hour times (2 AM) or 24-hour times (02:00).",
+      "options": ["12-hour", "24-hour"],
+      "default": "12-hour"
+    },
+    "five_hour": {
+      "type": "boolean",
+      "title": "Include the five-hour allowance",
+      "description": "Untick to hear only the weekly allowance.",
+      "default": true
+    },
+    "band": {
+      "type": "boolean",
+      "title": "Show a line above the typing box",
+      "description": "The same words on a line above where you type, for where the status line is not shown.",
+      "default": false
+    }
+  }
+}
