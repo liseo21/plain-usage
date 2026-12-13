@@ -61,7 +61,7 @@ export const register: Register = (on, options) => {
     const { rateLimits } = await $.session.usage()
     const isShort = String(e.args ?? '').trim().toLowerCase() === 'short'
     const now = new Date(await $.clock.now())
-    return { text: isShort ? shortWords(rateLimits, settings.choices) : usageWords(rateLimits, now, settings.choices) }
+    return { text: isShort ? shortWords(rateLimits, settings.choices, now) : usageWords(rateLimits, now, settings.choices) }
   })
 
   on('session.measure', async ($, e, next) => {

@@ -43,7 +43,7 @@ export function whenWords(resetsAt: string | undefined, now: Date, choices: Choi
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const daysAway = Math.round((day(when) - day(now)) / 86_400_000)
   const date = daysAway === 0 ? 'today' : daysAway === 1 ? 'tomorrow' : `on ${DAYS[when.getDay()]}`
-  const left = choices.timeLeft ? `, ${timeLeftWords(when, now)}` : ''
+  const left = choices.timeLeft && when > now ? `, ${timeLeftWords(when, now)}` : ''
   return `${date} at ${clockWords(when, choices.clock24)}${left}`
 }
 
@@ -54,6 +54,26 @@ function percent(value: number): string {
 function find(limits: SessionRateLimit[], kind: string): SessionRateLimit | undefined {
   return limits.find(limit => limit.kind === kind)
 }
+
+/** True when the window's reset time has gone by, so its figures are out of date. */
+export function hasReset(limit: SessionRateLimit, now: Date): boolean {
+  if (!limit.resetsAt) return false
+  const when = new Date(limit.resetsAt).getTime()
+  return !Number.isNaN(when) && when <= now.getTime()
+}
+
+const CAPITAL: Record<string, string> = {
+  seven_day: "This week's allowance",
+  five_hour: 'The five-hour allowance',
+  spend_limit: 'Your spending limit',
+}
+
+/** "The five-hour allowance reset today at 5:40 PM. New figures come with Claude's next answer." */
+function resetWords(limit: SessionRateLimit, now: Date, choices: Choices): string {
+  return `${CAPITAL[limit.kind]} reset ${whenWords(limit.resetsAt, now, choices)}.`
+}
+
+const NEXT = "New figures come with Claude's next answer."
 
 export const NO_FIGURES = "There are no usage figures yet. They come with Claude's next answer."
 
@@ -70,29 +90,38 @@ export function usageWords(limits: SessionRateLimit[], now: Date, choices: Choic
     const when = whenWords(limit.resetsAt, now, choices)
     return when ? ` It resets ${when}.` : ''
   }
-  if (week) {
+  if (week && hasReset(week, now)) {
+    sentences.push(resetWords(week, now, choices))
+  } else if (week) {
     sentences.push(`You have used ${percent(week.percentUsed)} of this week's allowance, for all models.${resets(week)}`)
   }
-  if (hours) {
+  if (hours && hasReset(hours, now)) {
+    sentences.push(resetWords(hours, now, choices))
+  } else if (hours) {
     const lead = week ? 'Of the five-hour allowance, you have used' : 'You have used'
     const tail = week ? '' : ' of the five-hour allowance'
     sentences.push(`${lead} ${percent(hours.percentUsed)}${tail}.${resets(hours)}`)
   }
-  if (spend) {
+  if (spend && hasReset(spend, now)) {
+    sentences.push(resetWords(spend, now, choices))
+  } else if (spend) {
     sentences.push(`You have used ${percent(spend.percentUsed)} of your spending limit.${resets(spend)}`)
   }
+  const anyReset = [week, hours, spend].some(limit => limit && hasReset(limit, now))
+  if (anyReset) sentences.push(NEXT)
   return sentences.length ? sentences.join(' ') : NO_FIGURES
 }
 
 /** /left short: "Week 90 percent, five-hour 34 percent." */
-export function shortWords(limits: SessionRateLimit[], choices: Choices = PLAIN): string {
+export function shortWords(limits: SessionRateLimit[], choices: Choices = PLAIN, now = new Date()): string {
   const parts: string[] = []
   const week = find(limits, 'seven_day')
   const hours = choices.fiveHour ? find(limits, 'five_hour') : undefined
   const spend = find(limits, 'spend_limit')
-  if (week) parts.push(`Week ${percent(week.percentUsed)}`)
-  if (hours) parts.push(`${parts.length ? 'five-hour' : 'Five-hour'} ${percent(hours.percentUsed)}`)
-  if (spend) parts.push(`${parts.length ? 'spending' : 'Spending'} ${percent(spend.percentUsed)}`)
+  const figure = (limit: SessionRateLimit) => (hasReset(limit, now) ? 'reset' : percent(limit.percentUsed))
+  if (week) parts.push(`Week ${figure(week)}`)
+  if (hours) parts.push(`${parts.length ? 'five-hour' : 'Five-hour'} ${figure(hours)}`)
+  if (spend) parts.push(`${parts.length ? 'spending' : 'Spending'} ${figure(spend)}`)
   return parts.length ? `${parts.join(', ')}.` : NO_FIGURES
 }
 
@@ -116,7 +145,7 @@ export function warnings(
   const found: { key: string; text: string }[] = []
   for (const limit of limits) {
     const name = NAMES[limit.kind]
-    if (!name || limit.percentUsed < level) continue
+    if (!name || limit.percentUsed < level || hasReset(limit, now)) continue
     if (limit.kind === 'five_hour' && !choices.fiveHour) continue
     const key = `warned:${limit.kind}:${level}:${limit.resetsAt ?? ''}`
     if (warned(key)) continue

@@ -1,6 +1,6 @@
 {
   "name": "plain-usage",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Says your Claude usage allowance in plain words, for screen readers: /left, warnings near the limit, and the status line",
   "license": "MIT",
   "types": "./types/index.d.ts",

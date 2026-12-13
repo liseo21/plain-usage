@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'claude-code/testing'
-import { NO_FIGURES, clockWords, shortWords, timeLeftWords, usageWords, warnings, whenWords } from './words'
+import { NO_FIGURES, PLAIN, clockWords, shortWords, timeLeftWords, usageWords, warnings, whenWords } from './words'
 
 describe('plain usage words', () => {
   const now = new Date(2026, 11, 13, 15, 0) // Sunday 13 December 2026, 3 PM, local time
@@ -69,7 +69,7 @@ describe('version 0.2.0 choices', () => {
   })
 
   test('the short form', async () => {
-    expect(shortWords(both)).toBe('Week 90 percent, five-hour 34 percent.')
+    expect(shortWords(both, PLAIN, now)).toBe('Week 90 percent, five-hour 34 percent.')
     expect(shortWords([])).toBe(NO_FIGURES)
   })
 
@@ -84,5 +84,29 @@ describe('version 0.2.0 choices', () => {
     expect(warnings(both, 95, key => said.has(key), now)).toEqual([])
     const nextWeek = [{ kind: 'seven_day', percentUsed: 92, resetsAt: new Date(2026, 11, 22, 2, 0).toISOString() }]
     expect(warnings(nextWeek, 90, key => said.has(key), now).length).toBe(1)
+  })
+})
+
+describe('after a reset time has gone by', () => {
+  const now = new Date(2026, 11, 13, 18, 48) // Sunday 6:48 PM
+  const limits = [
+    { kind: 'seven_day', percentUsed: 90, resetsAt: new Date(2026, 11, 15, 2, 0).toISOString() },
+    { kind: 'five_hour', percentUsed: 38, resetsAt: new Date(2026, 11, 13, 17, 40).toISOString() },
+  ]
+
+  test('says the allowance has reset, not the old figure', async () => {
+    const choices = { timeLeft: true, clock24: false, fiveHour: true }
+    expect(usageWords(limits, now, choices)).toBe(
+      "You have used 90 percent of this week's allowance, for all models. It resets on Tuesday at 2 AM, " +
+        'in 1 day and 7 hours. The five-hour allowance reset today at 5:40 PM. ' +
+        "New figures come with Claude's next answer.",
+    )
+    expect(shortWords(limits, PLAIN, now)).toBe('Week 90 percent, five-hour reset.')
+  })
+
+  test('no warning for a window that has reset', async () => {
+    expect(warnings(limits, 30, () => false, now).map(w => w.key)).toEqual([
+      `warned:seven_day:30:${limits[0].resetsAt}`,
+    ])
   })
 })
