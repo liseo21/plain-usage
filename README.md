@@ -31,9 +31,15 @@ Each is off, or as before, until you change it. In a terminal session, /plugin o
 - **Include the five-hour allowance**: untick to hear only the weekly one.
 - **Show a line above the typing box**: the same words above where you type, for where the
   status line is not shown, such as the desktop app.
+- **Save the figures for other programs**: keeps the percentages and reset times in the file
+  .plain-usage.json in your user folder, up to date while Claude Code runs. The Simple IRC
+  Client reads it, so you can let people on IRC ask for your usage. Nothing else is in it.
 
-There is no hotkey: a mod cannot give a key to a command typed where you write, and the
-desktop app does not read Claude Code's keybindings file.
+With the line above the typing box on, it also has a button, "Say usage", that shows the
+sentences as a notification, which NVDA reads. In Claude Code in a terminal, press Ctrl+X
+then Tab to move to the line, then U to press the button. That is the nearest to a hotkey:
+a mod cannot give a single key to a command, and the desktop app does not read Claude
+Code's keybindings file.
 
 ## Install
 

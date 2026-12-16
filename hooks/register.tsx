@@ -1,14 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionRateLimit } from 'claude-code'
 import type { PlainUsageLine } from '../types'
-import { type Choices, shortWords, usageWords, warnings } from './words'
+import { type Choices, fileText, shortWords, usageWords, warnings } from './words'
 
 const line = atom({ plugin: 'plain-usage', key: 'line' } as const, null as PlainUsageLine)
 
-type Options = { warn_at?: string; time_left?: boolean; clock?: string; five_hour?: boolean; band?: boolean }
+type Options = { warn_at?: string; time_left?: boolean; clock?: string; five_hour?: boolean; band?: boolean; share_file?: boolean }
 
 /** The mod's settings, read once each time it loads. */
-type Settings = { choices: Choices; level: number; isBand: boolean }
+type Settings = { choices: Choices; level: number; isBand: boolean; isShared: boolean }
 
 function settingsFrom(options: unknown): Settings {
   const chosen = (options ?? {}) as Options
@@ -20,7 +20,14 @@ function settingsFrom(options: unknown): Settings {
     },
     level: chosen.warn_at && chosen.warn_at !== 'off' ? Number(chosen.warn_at) : 0,
     isBand: chosen.band === true,
+    isShared: chosen.share_file === true,
   }
+}
+
+/** The figures in a file in your user folder, for a program such as Simple IRC to read. */
+async function save($: EngineInterface, limits: SessionRateLimit[], now: Date): Promise<void> {
+  const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME'))
+  if (home) await $.fs.write(`${home}/.plain-usage.json`, fileText(limits, now))
 }
 
 /** The status line, the line above the typing box if chosen, and any warning now due. */
@@ -29,6 +36,7 @@ async function show($: EngineInterface, limits: SessionRateLimit[], settings: Se
   const now = new Date(await $.clock.now())
   const text = usageWords(limits, now, settings.choices)
   $.ui.status(text)
+  if (settings.isShared) await save($, limits, now).catch(() => undefined)
   if (settings.isBand) await update($, line, () => text)
   if (!settings.level) return
   for (const { key, text: warning } of warnings(limits, settings.level, () => false, now, settings.choices)) {
@@ -38,6 +46,14 @@ async function show($: EngineInterface, limits: SessionRateLimit[], settings: Se
     $.ui.toast(warning)
     await $.ui.notify(warning, { title: 'Claude usage' }).catch(() => undefined)
   }
+}
+
+/** The full sentences, fresh, as a notification NVDA reads: the band button's press. */
+async function sayUsage($: EngineInterface, settings: Settings): Promise<void> {
+  const { rateLimits } = await $.session.usage()
+  const text = usageWords(rateLimits, new Date(await $.clock.now()), settings.choices)
+  $.ui.toast(text)
+  await $.ui.notify(text, { title: 'Claude usage' }).catch(() => undefined)
 }
 
 /**
@@ -72,10 +88,11 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const text = settings.isBand ? await read($, line) : null
     if (!text) return next(e)
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     return (
       <Box>
-        <Text>{text}</Text>
+        <Text>{text} </Text>
+        <Button key="say" label="Say usage (U)" hotkey="u" onPress={() => sayUsage($, settings)} />
       </Box>
     )
   })

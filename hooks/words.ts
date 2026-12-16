@@ -125,6 +125,13 @@ export function shortWords(limits: SessionRateLimit[], choices: Choices = PLAIN,
   return parts.length ? `${parts.join(', ')}.` : NO_FIGURES
 }
 
+/** What the file for other programs holds: the known allowances, and when they were saved. */
+export function fileText(limits: SessionRateLimit[], now: Date): string {
+  const known = limits.filter(limit => limit.kind in NAMES)
+  const kept = known.map(({ kind, percentUsed, resetsAt }) => ({ kind, percentUsed, resetsAt }))
+  return JSON.stringify({ version: 1, savedAt: now.toISOString(), limits: kept }, null, 1) + '\n'
+}
+
 const NAMES: Record<string, string> = {
   seven_day: "this week's allowance",
   five_hour: 'the five-hour allowance',
