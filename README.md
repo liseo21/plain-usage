@@ -34,6 +34,11 @@ Each is off, or as before, until you change it. In a terminal session, /plugin o
 - **Save the figures for other programs**: keeps the percentages and reset times in the file
   .plain-usage.json in your user folder, up to date while Claude Code runs. The Simple IRC
   Client reads it, so you can let people on IRC ask for your usage. Nothing else is in it.
+- **Hide the auto and manual mode words**: leaves "auto mode on" and "manual mode on" out of
+  the line under the typing box, so your screen reader does not read them. Shift+Tab still
+  changes the mode. Plan, accept edits and bypass are still shown. With
+  Claude Code's screen reader mode on, Claude Code always says the mode's name itself, so only
+  "(shift+tab to cycle)" goes.
 
 With the line above the typing box on, it also has a button, "Say usage", that shows the
 sentences as a notification, which NVDA reads. In Claude Code in a terminal, press Ctrl+X

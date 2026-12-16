@@ -1,14 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionRateLimit } from 'claude-code'
 import type { PlainUsageLine } from '../types'
-import { type Choices, fileText, shortWords, usageWords, warnings } from './words'
+import { type Choices, fileText, shortWords, usageWords, warnings, withoutMode } from './words'
 
 const line = atom({ plugin: 'plain-usage', key: 'line' } as const, null as PlainUsageLine)
 
-type Options = { warn_at?: string; time_left?: boolean; clock?: string; five_hour?: boolean; band?: boolean; share_file?: boolean }
+type Options = { warn_at?: string; time_left?: boolean; clock?: string; five_hour?: boolean; band?: boolean; share_file?: boolean; hide_mode?: boolean }
 
 /** The mod's settings, read once each time it loads. */
-type Settings = { choices: Choices; level: number; isBand: boolean; isShared: boolean }
+type Settings = { choices: Choices; level: number; isBand: boolean; isShared: boolean; isModeHidden: boolean }
 
 function settingsFrom(options: unknown): Settings {
   const chosen = (options ?? {}) as Options
@@ -21,6 +21,7 @@ function settingsFrom(options: unknown): Settings {
     level: chosen.warn_at && chosen.warn_at !== 'off' ? Number(chosen.warn_at) : 0,
     isBand: chosen.band === true,
     isShared: chosen.share_file === true,
+    isModeHidden: chosen.hide_mode === true,
   }
 }
 
@@ -95,5 +96,13 @@ export const register: Register = (on, options) => {
         <Button key="say" label="Say usage (U)" hotkey="u" onPress={() => sayUsage($, settings)} />
       </Box>
     )
+  })
+
+  on('ui.render', { component: 'PromptHint' }, ($, e, next) => {
+    if (!settings.isModeHidden) return next(e)
+    const hint = withoutMode(e.props.hint)
+    if (hint === e.props.hint) return next(e)
+    const { Box } = $.ui.resolve(e)
+    return hint ? next({ ...e, props: { ...e.props, hint } }) : <Box />
   })
 }

@@ -164,3 +164,16 @@ export function warnings(
   }
   return found
 }
+
+/**
+ * The line under the typing box without its "auto mode on" or "manual mode on" words, and
+ * without their "(shift+tab to cycle)". Plan, accept edits and bypass stay: they change what
+ * Claude may do in ways worth hearing. In screen reader mode Claude Code draws the mode's name
+ * itself, where no mod can reach it, and hands over "(shift+tab to cycle)" alone: that goes.
+ */
+export function withoutMode(hint: string): string {
+  const mode = /(?:[^\p{L}\p{N}\s(]+\s*)?\b(?:auto|manual)\s+mode(?:\s+on)?\b(?:\s*\([^)]*\bcycle\b[^)]*\))?/giu
+  const key = /^\s*\([^)]*\bcycle\b[^)]*\)/iu
+  if (hint.search(mode) < 0 && hint.search(key) < 0) return hint
+  return hint.replace(mode, ' ').replace(key, ' ').replace(/\s+/g, ' ').replace(/^[\s·•|,&-]+|[\s·•|,&-]+$/gu, '').replace(/([·•|&])(?:\s*[·•|&])+/gu, '$1')
+}

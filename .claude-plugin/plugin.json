@@ -42,6 +42,12 @@
       "title": "Save the figures for other programs",
       "description": "Keeps the percentages and reset times in the file .plain-usage.json in your user folder, for a program such as Simple IRC to read.",
       "default": false
+    },
+    "hide_mode": {
+      "type": "boolean",
+      "title": "Hide the auto and manual mode words",
+      "description": "Leaves \"auto mode on\" and \"manual mode on\" out of the line under the typing box. Plan, accept edits and bypass are still shown. In screen reader mode Claude Code always says the mode's name, so only \"(shift+tab to cycle)\" goes.",
+      "default": false
     }
   }
 }
