@@ -5,10 +5,10 @@ import { type Choices, fileText, shortWords, usageWords, warnings, withoutMode }
 
 const line = atom({ plugin: 'plain-usage', key: 'line' } as const, null as PlainUsageLine)
 
-type Options = { warn_at?: string; time_left?: boolean; clock?: string; five_hour?: boolean; band?: boolean; share_file?: boolean; hide_mode?: boolean }
+type Options = { warn_at?: string; time_left?: boolean; clock?: string; five_hour?: boolean; band?: boolean; share_file?: boolean; app_only?: boolean; hide_mode?: boolean }
 
 /** The mod's settings, read once each time it loads. */
-type Settings = { choices: Choices; level: number; isBand: boolean; isShared: boolean; isModeHidden: boolean }
+type Settings = { choices: Choices; level: number; isBand: boolean; isShared: boolean; isAppOnly: boolean; isModeHidden: boolean }
 
 function settingsFrom(options: unknown): Settings {
   const chosen = (options ?? {}) as Options
@@ -21,8 +21,15 @@ function settingsFrom(options: unknown): Settings {
     level: chosen.warn_at && chosen.warn_at !== 'off' ? Number(chosen.warn_at) : 0,
     isBand: chosen.band === true,
     isShared: chosen.share_file === true,
+    isAppOnly: chosen.app_only === true,
     isModeHidden: chosen.hide_mode === true,
   }
+}
+
+/** Whether this session's figures go in the file: with app_only, only those of the Claude desktop app. */
+async function isSaved($: EngineInterface, settings: Settings): Promise<boolean> {
+  if (!settings.isShared || !settings.isAppOnly) return settings.isShared
+  return (await $.env.get('CLAUDE_CODE_ENTRYPOINT')) === 'claude-desktop'
 }
 
 /** The figures in a file in your user folder, for a program such as Simple IRC to read. */
@@ -37,7 +44,7 @@ async function show($: EngineInterface, limits: SessionRateLimit[], settings: Se
   const now = new Date(await $.clock.now())
   const text = usageWords(limits, now, settings.choices)
   $.ui.status(text)
-  if (settings.isShared) await save($, limits, now).catch(() => undefined)
+  if (await isSaved($, settings)) await save($, limits, now).catch(() => undefined)
   if (settings.isBand) await update($, line, () => text)
   if (!settings.level) return
   for (const { key, text: warning } of warnings(limits, settings.level, () => false, now, settings.choices)) {

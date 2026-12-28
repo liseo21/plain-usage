@@ -25,3 +25,38 @@ for (const isShared of [true, false]) {
     }
   })
 }
+
+for (const { entry, isAppOnly, count } of [
+  { entry: 'claude-desktop', isAppOnly: true, count: 1 },
+  { entry: 'cli', isAppOnly: true, count: 0 },
+  { entry: undefined, isAppOnly: true, count: 0 },
+  { entry: 'cli', isAppOnly: false, count: 1 },
+]) {
+  test(`the file from ${entry ?? 'an unknown place'}, app only ${isAppOnly ? 'on' : 'off'}`, { options: { share_file: true, app_only: isAppOnly } }, async ($, on) => {
+    let written = 0
+    on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? 'C:/Users/test' : e.name === 'CLAUDE_CODE_ENTRYPOINT' ? entry : undefined }))
+    on('fs.write', () => {
+      written++
+      return { value: undefined }
+    })
+    on('clock.now', () => ({ value: Date.parse('2026-12-20T12:00:00Z') }))
+    on('ui.status', () => ({ value: undefined }))
+    on('session.measure', () => ({ changed: [] }) as never)
+    await $.session.measure({ rateLimits: limits } as never)
+    expect(written).toBe(count)
+  })
+}
+
+test('app only without the file saves nothing', { options: { app_only: true } }, async ($, on) => {
+  let written = 0
+  on('env.get', (_, e) => ({ value: e.name === 'CLAUDE_CODE_ENTRYPOINT' ? 'claude-desktop' : 'C:/Users/test' }))
+  on('fs.write', () => {
+    written++
+    return { value: undefined }
+  })
+  on('clock.now', () => ({ value: Date.parse('2026-12-20T12:00:00Z') }))
+  on('ui.status', () => ({ value: undefined }))
+  on('session.measure', () => ({ changed: [] }) as never)
+  await $.session.measure({ rateLimits: limits } as never)
+  expect(written).toBe(0)
+})

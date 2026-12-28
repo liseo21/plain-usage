@@ -34,6 +34,9 @@ Each is off, or as before, until you change it. In a terminal session, /plugin o
 - **Save the figures for other programs**: keeps the percentages and reset times in the file
   .plain-usage.json in your user folder, up to date while Claude Code runs. The Simple IRC
   Client reads it, so you can let people on IRC ask for your usage. Nothing else is in it.
+- **Save the figures only from the Claude app**: for when the Claude desktop app and Claude Code
+  in a terminal use different plans, so that the file always has the app's figures. Sessions in a
+  terminal then leave it as it is. It needs the setting above.
 - **Hide the auto and manual mode words**: leaves "auto mode on" and "manual mode on" out of
   the line under the typing box, so your screen reader does not read them. Shift+Tab still
   changes the mode. Plan, accept edits and bypass are still shown. With

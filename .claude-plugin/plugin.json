@@ -1,6 +1,6 @@
 {
   "name": "plain-usage",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Says your Claude usage allowance in plain words, for screen readers: /left, warnings near the limit, and the status line",
   "license": "MIT",
   "types": "./types/index.d.ts",
@@ -41,6 +41,12 @@
       "type": "boolean",
       "title": "Save the figures for other programs",
       "description": "Keeps the percentages and reset times in the file .plain-usage.json in your user folder, for a program such as Simple IRC to read.",
+      "default": false
+    },
+    "app_only": {
+      "type": "boolean",
+      "title": "Save the figures only from the Claude app",
+      "description": "For when the Claude desktop app and Claude Code in a terminal use different plans: sessions in a terminal then leave the file as it is. It needs Save the figures for other programs.",
       "default": false
     },
     "hide_mode": {
